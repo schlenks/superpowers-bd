@@ -46,13 +46,14 @@ symlink.
 
 ```bash
 # Cases that need no shell (cheap: ~$1-2 at 3 runs/arm)
-claude plugin eval . --tag no-bash --scaffold --allow-tools Write Edit --no-publish
+claude plugin eval . --tag no-bash --scaffold --allow-tools Write Edit --no-publish --model claude-opus-5-5
 
 # Full suite
-claude plugin eval . --scaffold --allow-tools Bash Write Edit --no-publish --max-cost-usd 20
+claude plugin eval . --scaffold --allow-tools Bash Write Edit --no-publish --max-cost-usd 20 --model claude-opus-5-5
 ```
 
-Pass `--model` to pin the agent model when comparing runs over time. Results go
+Always pass `--model`: without it the eval runs the session's current default,
+and runs stop being comparable. Record the model with any result you keep. Results go
 to `evals/results/` (gitignored). The multi-wave SDD integration tests above stay
 in `tests/claude-code/`; eval runs are single-session and non-interactive.
 
@@ -193,9 +194,6 @@ claude plugin tag -m "Release %s" --push
 
 ## Bash Safety
 
-- Never chain commands (`&&`, `||`, `;`) — use separate Bash tool calls
-- Never use command substitution (`$()`, backticks) — run the inner command first
-- Never use shell redirects (`>`, `>>`) — use Write tool instead
 - Never use `2>&1` — Bash tool captures both streams; merging interferes with RTK
 - Never use glob patterns in `rm` (`*`, `?`) — resolve exact paths with Glob tool first
 
