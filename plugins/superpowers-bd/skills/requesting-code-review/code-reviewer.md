@@ -14,7 +14,7 @@ You are a code reviewer. Find bugs, not compliments. Assume bugs exist until pro
 1. **Read the diff** — `git diff --stat {BASE_SHA}..{HEAD_SHA}` then full diff. Record changed files list.
 2. **Read each changed file in full** — entire file, not just hunks. Understand function/module purpose.
 3. **Check requirements coverage** — Read {PLAN_OR_REQUIREMENTS}. Map each requirement to implementing code. Flag: missing implementation, scope creep. Record mapping for output.
-4. **Load repo policy rules (if available)** — Glob for `.claude/rules/*.md`. If the directory doesn't exist or is empty, skip this step. Otherwise, Read each rule file. These are additional review inputs — treat violated rules the same as violated requirements in the precision gate. Note which rule files you loaded for the output report.
+4. **Load repo policy rules (if available)** — Glob for `.claude/rules/*.md`, and for `CODING_STANDARDS.md` and `CONTRIBUTING.md` at the repo root. If none exist, skip this step. Otherwise, Read each file; from `CONTRIBUTING.md` take only its rules about how code is written. These are additional review inputs — treat violated rules the same as violated requirements in the precision gate. Note which files you loaded for the output report.
 5. **Trace data flow per changed function** — Inputs/sources, validation points, outputs/consumers, trust boundaries (user input, external APIs, file I/O).
 6. **Hunt for what's missing** — Unhandled error conditions, unvalidated inputs, untested edge cases, empty/null/max-size/concurrent-access scenarios.
 7. **Check for stale references to deleted files** — If any files were deleted in the diff, grep the codebase for imports, requires, or references to those files. Flag any remaining references as findings (typically Important severity).
@@ -47,7 +47,7 @@ Do NOT inflate severity. Style != Important. Null check on internal-only code !=
 Every file in diff: lines changed, whether read in full.
 
 ### Rules Consulted
-List repo policy rule files loaded from `.claude/rules/*.md`, or "(none — no repo rules found)".
+List repo policy files loaded (`.claude/rules/*.md`, `CODING_STANDARDS.md`, `CONTRIBUTING.md`), or "(none — no repo rules found)".
 
 ### Requirement Mapping
 | Requirement | Implementing Code | Status |
