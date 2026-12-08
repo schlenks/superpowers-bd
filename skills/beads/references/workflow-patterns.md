@@ -18,7 +18,7 @@ bd ready                              # 5. Check what's unblocked, repeat
 ```bash
 bd close <id1> <id2> ...              # Close completed issues (unblocks dependents)
 git add .                             # Stage code changes
-git commit -m "..."                   # Commit (separate Bash call)
+git commit -m "..."                   # Commit
 # Note: bd auto-commits to Dolt after each write command (default config)
 ```
 

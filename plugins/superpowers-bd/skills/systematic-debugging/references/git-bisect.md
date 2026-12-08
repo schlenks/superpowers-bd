@@ -18,7 +18,7 @@ All three conditions must hold:
 
 ## The Technique
 
-Each step is a **separate Bash tool call** (no chaining).
+Work through the steps in order, and read each command's output before running the next.
 
 ### 1. Write Test Script
 

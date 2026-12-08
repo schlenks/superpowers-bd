@@ -68,7 +68,7 @@ Run `git rev-parse HEAD~1`. If it fails (single-commit repo with no parent), inf
 
 #### Since last push
 
-Fallback chain (separate Bash calls, no chaining):
+Fallback chain:
 1. `git rev-parse @{push}` -- use if it succeeds.
 2. Otherwise, `git merge-base origin/main HEAD` -- use if it succeeds.
 3. If both fail, inform the user and suggest "Branch diff vs main" or "Custom" instead.
