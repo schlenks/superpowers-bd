@@ -46,17 +46,21 @@ symlink.
 
 ```bash
 # Cases that need no shell (cheap: ~$1-2 at 3 runs/arm)
-claude plugin eval . --eval-dir evals --tag no-bash --scaffold --allow-tools Write Edit --no-publish --model claude-opus-5-5
+claude plugin eval . --tag no-bash --scaffold --allow-tools Write Edit --no-publish --model claude-opus-5-5
 
 # Full suite
-claude plugin eval . --eval-dir evals --scaffold --allow-tools Bash Write Edit --no-publish --max-cost-usd 20 --model claude-opus-5-5
+claude plugin eval . --scaffold --allow-tools Bash Write Edit --no-publish --max-cost-usd 20 --model claude-opus-5-5
 ```
 
 Always pass `--model`: without it the eval runs the session's current default,
 and runs stop being comparable. Record the model with any result you keep.
-Always pass `--eval-dir evals`: without it, discovery also loads any other
-`evals/` directory under the repo (a checkout left in `temp/`, for example), and
-one invalid case file there stops every case from running. Each run gets its own
+A checkout under the repo with its own `evals/` directory (one left in `temp/`,
+for example) adds `Couldn't load N case files` lines to the output; this suite's
+cases still run. `--case` takes a plain glob such as `debug-*`; a bracket class
+(`debug-[fp]*`) matched nothing on 2.1.339. Exit 1 means a case scored below
+`--threshold` (default 1.0). A reply saying it could not run Python or git is a
+sandbox failure, not a result: 7 of 24 `needs-bash` runs hit one on 2026-12-08.
+Each run gets its own
 config directory, so your user-level `CLAUDE.md`, plugins and memory reach
 neither arm (probed on 2.1.339). Results go
 to `evals/results/` (gitignored). The multi-wave SDD integration tests above stay
