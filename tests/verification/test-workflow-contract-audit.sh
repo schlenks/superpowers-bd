@@ -971,6 +971,7 @@ dispatched_roles_forbid_subagents() {
   done
 }
 
+# shellcheck disable=SC2016  # the backticks are literal Markdown in grep patterns
 spec_line_flows_to_reviewers() {
   contains skills/writing-plans/SKILL.md '^\*\*Spec:\*\*' &&
     contains commands/plan2beads.md 'Spec: <value>' &&
@@ -1219,6 +1220,12 @@ check "Execute-plan surfaces describe Native mode, not batches" \
 
 check "SDD completion report puts rulings, escalations and final review before telemetry" \
   completion_report_leads_with_decisions
+
+check "PR body template carries evidence and risk, not an unchecked test plan" \
+  bash -c "f=skills/finishing-a-development-branch/references/option-workflows.md; grep -q '^## Evidence' \$f && grep -q '^## Risk' \$f && grep -q 'Blast radius' \$f && ! grep -q '^## Test Plan' \$f"
+
+check "Code reviewer loads repo standards beyond .claude/rules" \
+  bash -c "f=skills/requesting-code-review/code-reviewer.md; grep -q 'CODING_STANDARDS.md' \$f && grep -q 'CONTRIBUTING.md' \$f && grep -q '\.claude/rules' \$f"
 
 check "All installable skill files stay mirrored" \
   mirrors_match
