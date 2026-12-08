@@ -58,12 +58,18 @@ A checkout under the repo with its own `evals/` directory (one left in `temp/`,
 for example) adds `Couldn't load N case files` lines to the output; this suite's
 cases still run. `--case` takes a plain glob such as `debug-*`; a bracket class
 (`debug-[fp]*`) matched nothing on 2.1.339. Exit 1 means a case scored below
-`--threshold` (default 1.0). A reply saying it could not run Python or git is a
-sandbox failure, not a result: 7 of 24 `needs-bash` runs hit one on 2026-12-08.
-Each run gets its own
-config directory, so your user-level `CLAUDE.md`, plugins and memory reach
-neither arm (probed on 2.1.339). Results go
-to `evals/results/` (gitignored). The multi-wave SDD integration tests above stay
+`--threshold` (default 1.0).
+
+Inside the sandbox a `python3` from mise or pyenv cannot read its own standard
+library (`No module named 'encodings'`), and bare `git` resolves to
+`/usr/bin/git`, whose Xcode shim fails. If your `python3` is one of those, put a
+Homebrew or system one first: `PATH="/opt/homebrew/bin:$PATH" claude plugin eval
+...`. Without that, 7 of 24 `needs-bash` runs gave up without running anything
+on 2026-12-08; with it, none of 18 did. Cases must not need git inside the run.
+
+Each run gets its own config directory, so your user-level `CLAUDE.md`, plugins
+and memory reach neither arm (probed on 2.1.339). Results go to
+`evals/results/` (gitignored). The multi-wave SDD integration tests above stay
 in `tests/claude-code/`; eval runs are single-session and non-interactive.
 
 ### Token Usage Analysis
