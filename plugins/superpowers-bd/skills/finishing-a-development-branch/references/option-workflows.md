@@ -36,13 +36,23 @@ git push -u origin <feature-branch>
 # Create PR
 gh pr create --title "<title>" --body "$(cat <<'EOF'
 ## Summary
-<2-3 bullets of what changed>
+<2-3 bullets: what changed and why>
 
-## Test Plan
-- [ ] <verification steps>
+## Evidence
+- `<test command>` -> <result line from Step 1>
+- <the behaviour that changed, before and after: the test that failed and now passes, output, or a screenshot>
+
+## Rulings
+- <issue-id>: <decision> — cost if wrong: <impact>
+
+## Risk
+**Reversible:** <yes, by reverting the merge | no: what cannot be undone>
+**Blast radius:** <what breaks, and for whom, if this is wrong>
 EOF
 )"
 ```
+
+Evidence is what this run already produced: the Step 1 suite result and, for a behaviour change, its before and after. List only checks that ran. Rulings are every `[RULING]` on the epic (`bd comments <epic-id>`); leave the section out when there is no epic or no ruling. Reversible is "no" for a migration, deleted data, or a published interface others already depend on.
 
 **Keep the worktree** — PR feedback gets fixed there.
 
