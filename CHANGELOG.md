@@ -7,6 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [6.1.1] - 2026-12-08
+
+### Changed
+
+- The SDD Epic Completion Report lists rulings, items waiting on a human and the final review verdict before run telemetry; the example workflow matches.
+- The PR body template in `finishing-a-development-branch` is Summary, Evidence, Rulings, Risk, replacing the unchecked Test Plan checklist. On the new `finish-pr-body` eval the body stated reversibility and blast radius in 3 of 3 runs, against 0 of 3 with the 6.1.0 template.
+- The code reviewer loads `CODING_STANDARDS.md` and `CONTRIBUTING.md` from the repo root as well as `.claude/rules/*.md`. No measured gain: the 6.1.0 reviewer already reported the same violations on the new `review-repo-standards` eval.
+- `CLAUDE.md` eval commands pin `--model claude-opus-5-5` and document the eval sandbox's Python and git failures, `--case` glob limits and run isolation.
+
+### Added
+
+- Eval cases `debug-flaky-second-boundary`, `debug-perf-regression`, `review-repo-standards` and `finish-pr-body`.
+- Three contract-audit checks: completion report order, PR body sections, reviewer standards sources.
+
+### Removed
+
+- The retired one-command-per-call wording in `commands/cr.md`, the git-bisect and beads workflow references, and `CLAUDE.md`.
+
 ## [6.1.0] - 2026-11-13
 
 Ports from upstream superpowers v7.0.1 and v7.0.2.

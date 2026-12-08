@@ -1,5 +1,32 @@
 # Superpowers Release Notes
 
+## v6.1.1 (2026-12-08) - Reports and PR Bodies That Lead with Decisions
+
+A patch release. Two templates change what you read at the end of a run; the rest is evals and cleanup. It follows a review of two skill repos people often recommend, `ayghri/i-have-adhd` and `mattpocock/skills`; most of what they do was already covered here or did not fit unattended runs.
+
+### Reports and pull requests
+
+- **The SDD completion report opens with what needs you.** After the status line it lists the rulings the orchestrator made, anything waiting on a human, and the final review verdict with any warnings that were not acted on. Waves, tasks, fix rounds, tokens, wall clock and cost follow under `Run:`. The example workflow matches, and shows the verifier and the finishing step before the report.
+- **The PR body is Summary, Evidence, Rulings, Risk.** Evidence is the test command with its result line, plus the behaviour that changed, before and after. Rulings come from the epic's `bd comments` and are left out when there are none. Risk says whether the change can be reverted and what breaks, and for whom, if it is wrong. The unchecked `Test Plan` checklist is gone.
+
+On the new `finish-pr-body` eval (Opus 5.5, three runs each), the body stated reversibility and blast radius in 3 of 3 runs with the new template, 0 of 3 with the v6.1.0 template and 0 of 3 with no plugin. All three quoted the real test run every time. The completion report change has structural checks only; no full SDD run exercised it.
+
+### Code review
+
+- **The reviewer loads `CODING_STANDARDS.md` and `CONTRIBUTING.md` from the repo root** as well as `.claude/rules/*.md`, and takes from `CONTRIBUTING.md` only its rules about how code is written.
+
+This did not measure as an improvement. On the new `review-repo-standards` eval (three runs each), the v6.1.0 reviewer, this one and bare Claude all reported all three standards violations in every run. Commit sign-off was raised as a finding in 0 of 3 runs here, 1 of 3 on v6.1.0 and 2 of 3 bare, which is too few runs to count. The change makes explicit what the reviewer already did.
+
+### Evals
+
+- **Four new cases:** `debug-flaky-second-boundary` (a failure one test run usually misses), `debug-perf-regression` (a slowdown where the user's guess is wrong), `review-repo-standards` and `finish-pr-body`.
+- **Debugging is at ceiling with the plugin.** On Opus 5.5, three runs per arm, the plugin scored 1.0 on every run of both new debugging cases. Bare Claude scored 0.8, 0.8, 1.0 on the flaky case (it skipped the regression test twice) and 1.0, 0.8, 0.9 on the performance case. Four techniques from `mattpocock/skills`' `diagnosing-bugs` were candidates for `systematic-debugging`; with nothing left to gain on these cases they were not imported.
+- **Pin the model and check your Python.** `CLAUDE.md` now says to pass `--model` on every eval run. It also records that a mise or pyenv `python3` cannot load its standard library inside the eval sandbox: 7 of 24 runs gave up without running anything, and none of 18 did with a Homebrew Python first on `PATH`. Each eval run has its own config directory, so user-level `CLAUDE.md`, plugins and memory reach neither arm.
+
+### Cleanup
+
+- **The one-command-per-call wording is gone** from `commands/cr.md`, the git-bisect reference, the beads workflow reference and `CLAUDE.md`. That rule was retired in July.
+
 ## v6.1.0 (2026-11-13) - Brainstorming Retune from Upstream v7.0.2
 
 Ports what applies from upstream superpowers v7.0.1 and v7.0.2. The upstream SDD helper-script fixes and the Pi, OpenCode, Hermes, Muse and Copilot fixes don't apply to this fork.
