@@ -145,20 +145,29 @@ Wave 3: Task 4 is ready
 
 [All issues closed]
 
-[Epic Completion Report]
-SDD-STATUS: COMPLETE
-╔══════════════════════════════════════════════╗
-║  Epic hub-abc complete                       ║
-╠══════════════════════════════════════════════╣
-║  Waves:    3                                 ║
-║  Tasks:    4 (4 impl + 4 spec + 12 code + 0 agg) ║
-║  Tokens:   312,400 known minimum             ║
-║  Metrics:  1 result unavailable              ║
-║  Duration: 4m 12s wall clock                 ║
-╚══════════════════════════════════════════════╝
-For model-aware cost analysis: analyze-token-usage.py <session>.jsonl
-
+[Dispatch epic verifier → PASS, Maintainability WARN]
 [Use superpowers-bd:finishing-a-development-branch]
 
-Done!
+[Epic Completion Report]
+SDD-STATUS: COMPLETE
+Epic hub-abc complete
+
+Rulings I made:
+- hub-abc.3: keep uuid-v4, drop F2 — why: requirement 3 and Key Decisions — cost if wrong: one-line ID change
+
+Waiting on a human:
+- none
+
+Final review: PASS
+- Warnings not acted on: Maintainability: exportCsv and exportJson duplicate the row mapping
+
+Run:
+- Waves: 3
+- Tasks: 4 (4 implementation, 4 spec review, 12 code review, 0 aggregation)
+- Fix rounds: 1 across 1 tasks (0 resumed, 1 fallback, 0 round 3, 0 adjudicated)
+- Structured telemetry: 3 measured, 1 unavailable
+- Known tokens: 312,400 (minimum when any result is unavailable)
+- Tool calls: 214 (minimum when any result is unavailable)
+- Wall clock: 4m 12s
+- Cost: run analyze-token-usage.py <session>.jsonl for model-aware analysis
 ```

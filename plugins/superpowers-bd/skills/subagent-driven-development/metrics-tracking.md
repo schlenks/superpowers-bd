@@ -136,11 +136,23 @@ Full summaries live in beads. Future agents read them with
 
 ## Epic Completion Report
 
-The first line of the final message is `SDD-STATUS: COMPLETE` or `SDD-STATUS: PARTIAL`, so an unattended wrapper can tell a finished epic from a parked one without parsing prose. `PARTIAL` means at least one epic child is still open, including any `human`-labeled bead; a PARTIAL epic skips the epic verifier and `finishing-a-development-branch` (`rulings-and-escalation.md` Ending a Run). Then report workflow results, every ruling, open escalations, and telemetry quality:
+The first line of the final message is `SDD-STATUS: COMPLETE` or `SDD-STATUS: PARTIAL`, so an unattended wrapper can tell a finished epic from a parked one without parsing prose. `PARTIAL` means at least one epic child is still open, including any `human`-labeled bead; a PARTIAL epic skips the epic verifier and `finishing-a-development-branch` (`rulings-and-escalation.md` Ending a Run). Then report what needs the reader's attention before the bookkeeping: every ruling, open escalations, the final review, and only then workflow counts and telemetry quality:
 
 ```text
 SDD-STATUS: COMPLETE|PARTIAL
 Epic {epic_id} complete|partial
+
+Rulings I made:
+- {issue_id}: {decision} — why: {reason} — cost if wrong: {impact}
+  (every [RULING] from the epic's comments, not a sample; "none" if none)
+
+Waiting on a human:
+- {issue_id}: {question} ("none" if none)
+
+Final review: {verifier_verdict}, or "not run (PARTIAL)"
+- Warnings not acted on: {check}: {follow-up} ("none" if none)
+
+Run:
 - Waves: {wave_count}
 - Tasks: {task_count} ({impl} implementation, {spec} spec review, {code} code review, {agg} aggregation)
 - Fix rounds: {fix_rounds} across {fixed_tasks} tasks ({resumes} resumed, {fallbacks} fallback, {round3} round 3, {adjudicated} adjudicated)
@@ -149,16 +161,9 @@ Epic {epic_id} complete|partial
 - Tool calls: {known_tool_uses} (minimum when any result is unavailable)
 - Wall clock: {wall_clock}
 - Cost: run analyze-token-usage.py <session>.jsonl for model-aware analysis
-
-Rulings I made:
-- {issue_id}: {decision} — why: {reason} — cost if wrong: {impact}
-  (every [RULING] from the epic's comments, not a sample; "none" if none)
-
-Waiting on a human:
-- {issue_id}: {question} ("none" if none)
 ```
 
-Build both lists from bd (`bd comments <epic-id> --json` for `[RULING]`; escalations as in `checkpoint-recovery.md` Recovery Logic step 3), not from memory: the session may have compacted since the ruling was made.
+Build both lists from bd (`bd comments <epic-id> --json` for `[RULING]`; escalations as in `checkpoint-recovery.md` Recovery Logic step 3), not from memory: the session may have compacted since the ruling was made. Take the final review from the verifier's persisted report in the same comments: its verdict and every WARN row (for example Maintainability), which is non-gating and would otherwise be visible only in bd.
 
 ## Disk Persistence
 

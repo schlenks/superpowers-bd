@@ -984,6 +984,60 @@ spec_line_flows_to_reviewers() {
     contains plugins/superpowers-bd/agents/spec-reviewer.md '`Spec:` line'
 }
 
+completion_report_leads_with_decisions() {
+  python3 - <<'PY'
+from pathlib import Path
+import sys
+
+bad = []
+
+def ordered(label, text, markers):
+    last = -1
+    for marker in markers:
+        pos = text.find(marker)
+        if pos < 0:
+            bad.append(f"{label}: missing {marker!r}")
+            return
+        if pos < last:
+            bad.append(f"{label}: {marker!r} is out of order")
+            return
+        last = pos
+
+markers = [
+    "SDD-STATUS: COMPLETE",
+    "Rulings I made:",
+    "Waiting on a human:",
+    "Final review:",
+    "Waves:",
+    "Wall clock:",
+]
+
+template = Path("skills/subagent-driven-development/metrics-tracking.md").read_text()
+start = template.find("## Epic Completion Report")
+end = template.find("\n## ", start + 1)
+if start < 0:
+    bad.append("metrics-tracking.md: no Epic Completion Report section")
+else:
+    ordered("metrics-tracking.md report", template[start:end if end > 0 else None], markers)
+
+example = Path("skills/subagent-driven-development/example-workflow.md").read_text()
+start = example.find("[Epic Completion Report]")
+if start < 0:
+    bad.append("example-workflow.md: no [Epic Completion Report]")
+else:
+    report = example[start:]
+    ordered("example-workflow.md report", report, markers)
+    if "finishing-a-development-branch" in report:
+        bad.append("example-workflow.md: finishing runs after the report; it must run before")
+    if "finishing-a-development-branch" not in example[:start]:
+        bad.append("example-workflow.md: finishing is not shown before the report")
+
+if bad:
+    print("\n".join(bad))
+    sys.exit(1)
+PY
+}
+
 mirrors_match() {
   python3 - <<'PY'
 from pathlib import Path
@@ -1162,6 +1216,9 @@ check "Gap closure has no retry budget separate from the fix-round cap" \
 
 check "Execute-plan surfaces describe Native mode, not batches" \
   no_forbidden_text 'in batches|verified batches|[Bb]atch execution with checkpoints' commands/execute-plan.md skills/executing-plans plugins/superpowers-bd/skills/executing-plans README.md
+
+check "SDD completion report puts rulings, escalations and final review before telemetry" \
+  completion_report_leads_with_decisions
 
 check "All installable skill files stay mirrored" \
   mirrors_match
