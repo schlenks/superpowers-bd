@@ -193,7 +193,8 @@ EPIC_VERIFICATION_EOF
     **If FAIL (CANNOT_VERIFY):**
     Report persistence could not be confirmed. Epic completion remains blocked.
 
-    After fixes, re-run epic-verifier.
+    After fixes, the orchestrator re-runs epic-verifier, within the Fix Limit in
+    the epic-verifier skill.
 ```
 
 <!-- compressed: 2026-02-11, original: 687 words, compressed: 555 words -->

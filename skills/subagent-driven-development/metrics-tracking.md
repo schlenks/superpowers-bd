@@ -136,7 +136,7 @@ Full summaries live in beads. Future agents read them with
 
 ## Epic Completion Report
 
-The first line of the final message is `SDD-STATUS: COMPLETE` or `SDD-STATUS: PARTIAL`, so an unattended wrapper can tell a finished epic from a parked one without parsing prose. `PARTIAL` means at least one epic child is still open, including any `human`-labeled bead; a PARTIAL epic skips the epic verifier and `finishing-a-development-branch` (`rulings-and-escalation.md` Ending a Run). Then report what needs the reader's attention before the bookkeeping: every ruling, open escalations, the final review, and only then workflow counts and telemetry quality:
+The first line of the final message is `SDD-STATUS: COMPLETE` or `SDD-STATUS: PARTIAL`, so an unattended wrapper can tell a finished epic from a parked one without parsing prose. `PARTIAL` means at least one epic child is still open, including any `human`-labeled bead; a PARTIAL epic never runs `finishing-a-development-branch`, and skips the epic verifier unless the verifier's own Fix Limit is what ended the run (`rulings-and-escalation.md` Ending a Run). Then report what needs the reader's attention before the bookkeeping: every ruling, open escalations, the final review, and only then workflow counts and telemetry quality:
 
 ```text
 SDD-STATUS: COMPLETE|PARTIAL
@@ -149,7 +149,7 @@ Rulings I made:
 Waiting on a human:
 - {issue_id}: {question} ("none" if none)
 
-Final review: {verifier_verdict}, or "not run (PARTIAL)"
+Final review: {verifier_verdict}, "FAIL: {check} after 3 fix attempts (PARTIAL)", or "not run (PARTIAL)"
 - Warnings not acted on: {check}: {follow-up} ("none" if none)
 
 Run:

@@ -29,7 +29,7 @@ Execute a beads epic by dispatching independent implementation issues in paralle
 13. Route implementer status: `DONE`/`DONE_WITH_CONCERNS` -> review; `NEEDS_CONTEXT`/`BLOCKED` -> re-dispatch, rule, or escalate asynchronously.
 14. Run review pipeline: spec review, code review(s), platform-native aggregation when needed, then fix rounds and gap closure under one 3-round cap (Review Rules).
 15. Close passing issues immediately with evidence, post `[WAVE-SUMMARY]`, update checkpoint, and loop back to `bd ready --exclude-label human`.
-16. When all implementation tasks are closed, dispatch the platform-native epic verifier; after PASS, run `finishing-a-development-branch`. The final report's first line is `SDD-STATUS: COMPLETE|PARTIAL` (`metrics-tracking.md`).
+16. When all implementation tasks are closed, dispatch the platform-native epic verifier; after PASS, run `finishing-a-development-branch`. On FAIL, fix and re-verify; a check that still fails after 3 fix attempts escalates and the run ends PARTIAL (`epic-verifier` Fix Limit). The final report's first line is `SDD-STATUS: COMPLETE|PARTIAL` (`metrics-tracking.md`).
 
 ## Claude Code Dispatch Path
 
@@ -107,7 +107,9 @@ STATUS_ROUTE [DONE|DONE_WITH_CONCERNS] -> REVIEW -> CLOSE -> LOADING
 REVIEW [Critical/Important] -> FIX_ROUND(R) -> RE_REVIEW -> CLOSE | FIX_ROUND(R+1) | ADJUDICATE (after R3)
 STATUS_ROUTE [NEEDS_CONTEXT|BLOCKED] -> RE_DISPATCH -> MONITOR
 RE_DISPATCH [3rd NEEDS_CONTEXT] -> ESCALATE (question bead, async) -> LOADING
-LOADING [no open implementation tasks] -> EPIC_VERIFIER -> COMPLETE
+LOADING [no open implementation tasks] -> EPIC_VERIFIER
+EPIC_VERIFIER [PASS] -> COMPLETE
+EPIC_VERIFIER [FAIL] -> FIX -> EPIC_VERIFIER | ESCALATE (same check fails after 3 attempts) -> end PARTIAL
 ```
 
 ## Pre-flight Requirement-Conflict Scan

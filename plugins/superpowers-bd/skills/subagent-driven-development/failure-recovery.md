@@ -18,7 +18,7 @@ if background agent shows no completion notification after extended time:
 
 ## Fix-Round Adjudication (after round 3)
 
-The fix loop has one cap: 3 rounds per task, shared by review findings and gap-closure fixes (SKILL.md Review Rules, `background-execution.md` Fix Rounds). Rounds 1-2 resume the implementer, round 3 is a fresh dispatch one tier up. When the round-3 re-review or re-verification still fails, adjudicate. Do not pause the epic and do not start a round 4.
+The fix loop has one cap: 3 rounds per task, shared by review findings and gap-closure fixes (SKILL.md Review Rules, `background-execution.md` Fix Rounds). Epic verifier failures are counted per check instead (`../epic-verifier/SKILL.md` Fix Limit). Rounds 1-2 resume the implementer, round 3 is a fresh dispatch one tier up. When the round-3 re-review or re-verification still fails, adjudicate. Do not pause the epic and do not start a round 4.
 
 ```
 for finding in open_findings:

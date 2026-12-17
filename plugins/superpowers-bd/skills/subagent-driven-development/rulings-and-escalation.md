@@ -76,11 +76,12 @@ bd dep add <work-item> <question-bead>    # work item stays open and blocked unt
 - Budget tier and wave cap (never asked): `budget-and-wave-cap.md`.
 - NEEDS_CONTEXT, BLOCKED, review loop past its cap, reviewer failure, bd failure: `failure-recovery.md`.
 - Gap closure exhausted: `verification-and-evidence.md`.
+- Epic verifier check still failing after 3 fix attempts: `../epic-verifier/SKILL.md` Fix Limit.
 - Resume: `checkpoint-recovery.md`.
 
 ## Ending a Run
 
 - `[WAVE-SUMMARY]` carries `Rulings:` and `Escalated:` lines (`metrics-tracking.md`).
 - If any epic child is open, including question beads, the run ends `SDD-STATUS: PARTIAL`. The epic verifier runs only when all implementation tasks are closed, and `finishing-a-development-branch` never runs on a PARTIAL epic.
-- Otherwise the epic verifier runs; after PASS and finishing, the run ends `SDD-STATUS: COMPLETE`.
+- Otherwise the epic verifier runs; after PASS and finishing, the run ends `SDD-STATUS: COMPLETE`. If it stops at its Fix Limit, the verification task stays open and the run ends `SDD-STATUS: PARTIAL`, unmerged and unpushed.
 - The completion report lists every ruling under "Rulings I made" (`metrics-tracking.md`).

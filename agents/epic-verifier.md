@@ -104,7 +104,8 @@ Summary table:
 **Verdict: FAIL (CANNOT_VERIFY)** — Report persistence could not be confirmed.
 Epic completion remains blocked.
 
-After fixes, re-run epic-verifier.
+After fixes, the orchestrator re-runs epic-verifier, within the Fix Limit in the
+epic-verifier skill.
 
 ## Red Flags - What You Must NOT Do
 

@@ -1039,6 +1039,38 @@ if bad:
 PY
 }
 
+simplifier_commit_is_reviewed_before_integration() {
+  python3 - <<'PY'
+from pathlib import Path
+import sys
+
+path = "skills/finishing-a-development-branch/references/pre-merge-simplification.md"
+text = Path(path).read_text()
+last = -1
+for marker in (
+    "commit: `refactor: pre-merge simplification`",
+    "Run the full test suite",
+    "dispatch one fresh reviewer",
+    "`git show <sha>`",
+    "**Tests pass and `VERDICT: PASS`:** keep",
+    "`git revert --no-edit <sha>`",
+):
+    pos = text.find(marker)
+    if pos <= last:
+        sys.exit(f"{path}: {marker!r} is missing or out of order")
+    last = pos
+PY
+}
+
+verifier_loop_names_its_limit() {
+  local f
+  for f in skills/epic-verifier/SKILL.md skills/epic-verifier/verifier-prompt.md agents/epic-verifier.md \
+    skills/subagent-driven-development/SKILL.md skills/subagent-driven-development/failure-recovery.md \
+    skills/subagent-driven-development/rulings-and-escalation.md; do
+    grep -q 'Fix Limit' "$f" || { echo "$f: describes the verifier loop without its Fix Limit"; return 1; }
+  done
+}
+
 mirrors_match() {
   python3 - <<'PY'
 from pathlib import Path
@@ -1226,6 +1258,12 @@ check "PR body template carries evidence and risk, not an unchecked test plan" \
 
 check "Code reviewer loads repo standards beyond .claude/rules" \
   bash -c "f=skills/requesting-code-review/code-reviewer.md; grep -q 'CODING_STANDARDS.md' \$f && grep -q 'CONTRIBUTING.md' \$f && grep -q '\.claude/rules' \$f"
+
+check "A pre-merge simplifier commit is tested and reviewed before it is kept" \
+  simplifier_commit_is_reviewed_before_integration
+
+check "Every description of the epic verifier loop names its Fix Limit" \
+  verifier_loop_names_its_limit
 
 check "All installable skill files stay mirrored" \
   mirrors_match

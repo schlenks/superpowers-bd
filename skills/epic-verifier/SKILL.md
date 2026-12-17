@@ -93,8 +93,37 @@ Codex is advisory-only — the verification PASS/FAIL verdict is determined sole
 
 Mandatory gate: all impl tasks closed -> dispatch epic-verifier -> PASS with
 Report Persistence PASS -> finishing-a-development-branch / FAIL or
-FAIL (CANNOT_VERIFY) -> fix and re-verify. Unconfirmed report persistence blocks
-epic completion.
+FAIL (CANNOT_VERIFY) -> fix and re-verify (Fix Limit). Unconfirmed report
+persistence blocks epic completion.
+
+## Fix Limit
+
+Count fix attempts **per failing check**, never total rounds. A check is one row
+of the verifier's Summary Table. Different checks failing and being fixed in turn
+is progress; keep going.
+
+- Before each re-verification, post one epic comment for every failing check you
+  tried to fix, so the count survives compaction:
+  `bd comments add <epic-id> "[VERIFY-FIX] <check> <n>/3: <finding> — <fix commit>"`.
+  `<n>` is that check's earlier `[VERIFY-FIX]` comments plus one. It does not
+  reset when the check passes, so two fixes that keep breaking each other still
+  reach the limit.
+- A verifier that ends without a verdict counts as a Report Persistence FAIL.
+- **A check that FAILs with 3 attempts already posted: stop fixing and escalate.**
+  File a `[HUMAN-NEEDED]` question bead with the finding and the three attempts,
+  blocking the epic's verification task (Escalation Format in
+  `../subagent-driven-development/rulings-and-escalation.md`). In an interactive
+  session, also tell the user. If bd is the thing that fails, follow "bd Command
+  Failures" in `../subagent-driven-development/failure-recovery.md`.
+
+Reaching the limit is never a PASS, and no `[RULING]` can make it one. The
+verification task stays open, `finishing-a-development-branch` does not run, and
+the run ends `SDD-STATUS: PARTIAL` with the branch unmerged and unpushed, whatever
+the epic's `completion:*` label says. Once a human answers the question bead,
+that check's count starts again.
+
+Native mode is stricter: one fix pass and no re-verification
+(`../executing-plans/references/completion-protocol.md`).
 
 ## Red Flags - Verification Theater
 
