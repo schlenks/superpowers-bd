@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [6.1.2] - 2026-12-17
+
+### Fixed
+
+- `hooks/run-linter.sh` puts its findings in the block reason. They went to stderr, which the model never sees, so edits were blocked without saying what to fix. Findings over 4,000 characters are cut, with the command that prints them all.
+- `finishing-a-development-branch` no longer ships the pre-merge simplifier's commit unreviewed. The commit is kept only if tests pass on it and a fresh reviewer finds no behavior change; otherwise it is reverted.
+- The epic verifier's fix-and-retry loop has a limit, counted per failing check: after 3 failed attempts on the same check it files a `[HUMAN-NEEDED]` question bead and ends the run `SDD-STATUS: PARTIAL`, unmerged and unpushed.
+
+### Added
+
+- Two contract-audit checks: the simplifier commit review, and the epic verifier's Fix Limit wherever its loop is described.
+
+### Changed
+
+- `tests/verification/test-linter-hook.sh` asserts findings in the JSON block reason instead of on stderr, and covers the lizard fallback for TypeScript and cut output.
+
 ## [6.1.1] - 2026-12-08
 
 ### Changed

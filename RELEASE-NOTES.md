@@ -1,5 +1,22 @@
 # Superpowers Release Notes
 
+## v6.1.2 (2026-12-17) - Lint Findings the Model Can See, and Two Closed Loops
+
+A patch release with three fixes: a hook that blocked edits without telling the model why, and two workflow steps that could ship unreviewed code or never end.
+
+### Hooks
+
+- **The linter hook tells the model what it found.** `hooks/run-linter.sh` blocked an edit with a generic sentence and wrote the findings to stderr, which the model never sees. The shellcheck lines, the JSON parse error, and the function names, lines and scores are now in the block reason, including the comparison with HEAD for TypeScript complexity. Findings over 4,000 characters are cut at a line end, with the command that prints them all. What blocks, the exit codes and the advisories are unchanged.
+
+The hook's tests checked stderr, which is why they missed this. They now check the block reason on every blocking path: nine of those checks fail against the v6.1.1 hook and pass against this one.
+
+### Workflow
+
+- **The pre-merge simplifier's commit is reviewed before it ships.** `finishing-a-development-branch` ran the simplifier after the epic verifier and committed on green tests alone, so the last code change on a branch had no review. Its edits now get their own commit, the tests run on that commit, and a fresh reviewer checks exactly that commit for behavior changes. Anything but a pass is reverted, with no retry. If no subagent can review the edits, the simplifier is skipped.
+- **The epic verifier's fix loop stops when it is not converging.** Attempts are counted per failing check, not per round, and recorded on the epic as `[VERIFY-FIX]` comments. A check that still fails after three attempts files a `[HUMAN-NEEDED]` question bead and ends the run `SDD-STATUS: PARTIAL`, unmerged and unpushed. Different checks failing and being fixed in turn do not trip it.
+
+Both workflow changes have structural checks only. No eval or full SDD run exercised them.
+
 ## v6.1.1 (2026-12-08) - Reports and PR Bodies That Lead with Decisions
 
 A patch release. Two templates change what you read at the end of a run; the rest is evals and cleanup. It follows a review of two skill repos people often recommend, `ayghri/i-have-adhd` and `mattpocock/skills`; most of what they do was already covered here or did not fit unattended runs.
