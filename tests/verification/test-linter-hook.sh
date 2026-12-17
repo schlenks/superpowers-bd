@@ -11,6 +11,43 @@ trap 'rm -rf "$TEST_DIR"' EXIT
 pass=0
 fail=0
 
+# The model only sees the JSON a blocking PostToolUse hook prints, so findings
+# are asserted in .reason, never on stderr. Prints what is wrong, or nothing
+# when stdout is one JSON block decision whose .reason has every expected text.
+block_reason_problem() {
+  local stdout_file="$1" want
+  shift
+  if ! jq -es 'length == 1 and .[0].decision == "block" and (.[0].reason | type == "string")' \
+      "$stdout_file" >/dev/null 2>&1; then
+    echo "stdout is not a JSON block decision with a reason"
+    return
+  fi
+  for want in "$@"; do
+    if ! jq -e --arg want "$want" '.reason | contains($want)' "$stdout_file" >/dev/null; then
+      echo ".reason does not contain: $want"
+      return
+    fi
+  done
+}
+
+# run_block_test <name> <file> <expected .reason text>...
+# Set HOOK_PATH to run the hook with a different PATH (to hide a tool from it).
+run_block_test() {
+  local name="$1" file="$2" stdout_file="$TEST_DIR/block_stdout" actual_exit=0 problem
+  shift 2
+  echo "{\"tool_input\":{\"file_path\":\"$file\"}}" \
+    | env PATH="${HOOK_PATH:-$PATH}" "$HOOK" >"$stdout_file" 2>/dev/null || actual_exit=$?
+  problem=$(block_reason_problem "$stdout_file" "$@")
+  if [[ "$actual_exit" -eq 0 && -z "$problem" ]]; then
+    echo "PASS: $name"
+    pass=$((pass + 1))
+  else
+    echo "FAIL: $name — exit $actual_exit; $problem"
+    echo "  stdout: $(head -c 600 "$stdout_file")"
+    fail=$((fail + 1))
+  fi
+}
+
 run_test() {
   local name="$1"
   local input="$2"
@@ -35,21 +72,6 @@ run_test() {
     if ! grep -q "$expected_stderr_pattern" "$stderr_file" 2>/dev/null; then
       echo "FAIL: $name — stderr missing pattern: $expected_stderr_pattern"
       echo "  stderr: $(cat "$stderr_file")"
-      fail=$((fail + 1))
-      return
-    fi
-  fi
-
-  if [[ "$name" == *"blocked"* || "$name" == Invalid* || "$name" == Non-existent* ]]; then
-    if ! node -e '
-      const fs = require("fs");
-      const text = fs.readFileSync(process.argv[1], "utf8").trim();
-      const payload = JSON.parse(text);
-      if (payload.decision !== "block") process.exit(1);
-      if (!payload.reason && !payload.hookSpecificOutput?.additionalContext) process.exit(1);
-    ' "$stdout_file" 2>/dev/null; then
-      echo "FAIL: $name — blocking PostToolUse hooks must emit JSON decision feedback"
-      echo "  stdout: $(cat "$stdout_file")"
       fail=$((fail + 1))
       return
     fi
@@ -424,10 +446,29 @@ run_test "Valid .sh file" \
   0
 
 # 2. Invalid .sh file
-run_test "Invalid .sh file (shellcheck errors)" \
-  "{\"tool_input\":{\"file_path\":\"$TEST_DIR/invalid.sh\"}}" \
-  0 \
-  "LINTER ERROR"
+run_block_test "Invalid .sh file (shellcheck findings in .reason)" "$TEST_DIR/invalid.sh" \
+  "$TEST_DIR/invalid.sh:2:6:" "[SC2086]" "$TEST_DIR/invalid.sh:3:"
+
+# 2b. Long output is cut on a line end, and the reason says so and how to see
+# the rest. The stub prints about 2 MB, more than fits in a command argument.
+mkdir -p "$TEST_DIR/stub-bin"
+cat > "$TEST_DIR/stub-bin/shellcheck" << 'STUB'
+#!/usr/bin/env bash
+awk 'BEGIN { for (i = 1; i <= 50000; i++) print "stub.sh:" i ":1: warning: finding number " i }'
+exit 1
+STUB
+chmod +x "$TEST_DIR/stub-bin/shellcheck"
+HOOK_PATH="$TEST_DIR/stub-bin:$PATH" run_block_test "Long shellcheck output is cut, with a notice" \
+  "$TEST_DIR/valid.sh" "stub.sh:1:1: warning: finding number 1" $'\n[Output cut: ' \
+  "shellcheck -f gcc $TEST_DIR/valid.sh"
+reason_length=$(jq -r '.reason | length' "$TEST_DIR/block_stdout")
+if [[ "$reason_length" -le 5000 ]]; then
+  echo "PASS: cut .reason stays within 5000 characters ($reason_length)"
+  pass=$((pass + 1))
+else
+  echo "FAIL: cut .reason is $reason_length characters"
+  fail=$((fail + 1))
+fi
 
 # 3. Valid .json file
 run_test "Valid .json file" \
@@ -435,10 +476,8 @@ run_test "Valid .json file" \
   0
 
 # 4. Invalid .json file
-run_test "Invalid .json file (missing brace)" \
-  "{\"tool_input\":{\"file_path\":\"$TEST_DIR/invalid.json\"}}" \
-  0 \
-  "LINTER ERROR"
+run_block_test "Invalid .json file (parse error in .reason)" "$TEST_DIR/invalid.json" \
+  "$TEST_DIR/invalid.json" "Unfinished JSON term" "line 2, column 0"
 
 # 5. .py file (simple, no functions for lizard to analyze)
 run_test ".py file — simple, no functions" \
@@ -456,10 +495,8 @@ run_test "Empty JSON input" \
   0
 
 # 8. Non-existent .json file
-run_test "Non-existent .json file" \
-  "{\"tool_input\":{\"file_path\":\"$TEST_DIR/does-not-exist.json\"}}" \
-  0 \
-  "LINTER ERROR"
+run_block_test "Non-existent .json file" "$TEST_DIR/does-not-exist.json" \
+  "No such file or directory"
 
 # 9. Python file with low complexity (CC=4, clean)
 run_test ".py file — low complexity (CC=4, clean)" \
@@ -473,16 +510,12 @@ run_test ".py file — medium complexity (CC=12, warning)" \
   "COMPLEXITY WARNING"
 
 # 11. Python file with high complexity (CC=18, must block)
-run_test ".py file — high complexity (CC=18, blocked)" \
-  "{\"tool_input\":{\"file_path\":\"$TEST_DIR/cc_block.py\"}}" \
-  0 \
-  "COMPLEXITY ERROR"
+run_block_test ".py file — high complexity (CC=18, blocked)" "$TEST_DIR/cc_block.py" \
+  "$TEST_DIR/cc_block.py:1:" "overly_complex has" "18 CCN"
 
 # 12. Python file with very long function (105 NLOC, must block)
-run_test ".py file — long function (105 NLOC, blocked)" \
-  "{\"tool_input\":{\"file_path\":\"$TEST_DIR/long_func.py\"}}" \
-  0 \
-  "COMPLEXITY ERROR"
+run_block_test ".py file — long function (105 NLOC, blocked)" "$TEST_DIR/long_func.py" \
+  "very_long_function has 105 NLOC"
 
 # --- TypeScript / cognitive-complexity-ts tests ---
 
@@ -498,10 +531,8 @@ run_test ".ts file — medium cognitive complexity (warning)" \
   "COMPLEXITY WARNING"
 
 # 15. TS file with high cognitive complexity (must block)
-run_test ".ts file — high cognitive complexity (blocked)" \
-  "{\"tool_input\":{\"file_path\":\"$TEST_DIR/cc_block.ts\"}}" \
-  0 \
-  "COMPLEXITY ERROR"
+run_block_test ".ts file — high cognitive complexity (blocked)" "$TEST_DIR/cc_block.ts" \
+  "$TEST_DIR/cc_block.ts:1 " "overlyComplex() cognitive complexity = 31"
 
 # 16. TS file with very long function (low cognitive complexity — passes)
 run_test ".ts file — long function (low cognitive complexity, clean)" \
@@ -514,17 +545,17 @@ run_test ".tsx file — extension matching (clean)" \
   0
 
 # 18. TS fallback to lizard when ccts-json unavailable
+no_ccts_path=""
+while IFS= read -r -d: p || [[ -n "$p" ]]; do
+  if [[ -n "$p" ]] && ! [[ -x "$p/ccts-json" ]]; then
+    no_ccts_path="${no_ccts_path:+$no_ccts_path:}$p"
+  fi
+done <<< "$PATH:"
 _test_ts_fallback() {
   local stderr_file="$TEST_DIR/stderr_fallback"
   local actual_exit=0
-  local restricted_path=""
-  while IFS= read -r -d: p || [[ -n "$p" ]]; do
-    if [[ -n "$p" ]] && ! [[ -x "$p/ccts-json" ]]; then
-      restricted_path="${restricted_path:+$restricted_path:}$p"
-    fi
-  done <<< "$PATH:"
   echo "{\"tool_input\":{\"file_path\":\"$TEST_DIR/cc_low.ts\"}}" \
-    | env PATH="$restricted_path" "$HOOK" 2>"$stderr_file" || actual_exit=$?
+    | env PATH="$no_ccts_path" "$HOOK" 2>"$stderr_file" || actual_exit=$?
   if [[ "$actual_exit" -eq 0 ]]; then
     echo "PASS: .ts file — fallback to lizard (ccts-json unavailable)"
     pass=$((pass + 1))
@@ -535,6 +566,14 @@ _test_ts_fallback() {
   fi
 }
 _test_ts_fallback
+
+# 18b. The lizard fallback names the function it blocks on
+if command -v lizard &>/dev/null; then
+  HOOK_PATH="$no_ccts_path" run_block_test ".ts file — lizard fallback blocks (long function)" \
+    "$TEST_DIR/long_func.ts" "$TEST_DIR/long_func.ts:1:" "veryLongFunction has 106 NLOC"
+else
+  echo "SKIP: .ts lizard fallback block test (lizard not installed)"
+fi
 
 # --- Advisory output (additionalContext) and duplication tests ---
 
@@ -673,14 +712,20 @@ if command -v ccts-json &>/dev/null; then
     fail=$((fail + 1))
   fi
 
-  # 25. Worsening the over-25 function versus HEAD blocks.
+  # 25. Worsening the over-25 function versus HEAD blocks, and the reason says
+  # how it compares with HEAD.
+  ts_max_score() { ccts-json "$1" | jq '[.. | objects | select(.kind == "function") | .score] | max'; }
+  head_score=$(ts_max_score "$TEST_DIR/tsrepo/tangled.ts")
   write_tangled_ts "$TEST_DIR/tsrepo/tangled.ts" 6
+  new_score=$(ts_max_score "$TEST_DIR/tsrepo/tangled.ts")
   result=$(run_counted_ts "$TEST_DIR/tsrepo/tangled.ts")
-  if [[ "${result%% *}" == "0" ]] && jq -e '.decision == "block"' "$TEST_DIR/ts_stdout" >/dev/null 2>&1; then
+  problem=$(block_reason_problem "$TEST_DIR/ts_stdout" "tangled() cognitive complexity = $new_score" \
+    "worsens the file vs HEAD" "max $head_score -> $new_score")
+  if [[ "${result%% *}" == "0" && -z "$problem" ]]; then
     echo "PASS: .ts ratchet — worsened over-25 debt blocked"
     pass=$((pass + 1))
   else
-    echo "FAIL: .ts ratchet — expected a block for worsened debt; got '$result'"
+    echo "FAIL: .ts ratchet — expected a block for worsened debt; got '$result'; $problem"
     echo "  stdout: $(cat "$TEST_DIR/ts_stdout")"
     fail=$((fail + 1))
   fi

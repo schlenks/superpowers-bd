@@ -2,8 +2,9 @@
 # PostToolUse linter guard for Write|Edit tool calls.
 # Reads hook JSON from stdin, extracts tool_input.file_path via jq,
 # runs appropriate linter based on file extension.
-# Exit 2 blocks the operation and surfaces errors to Claude for self-correction.
-# Exit 0 means no issues (or unsupported file type / missing tool).
+# Always exits 0. Findings block through {"decision":"block","reason":...} on
+# stdout, and the reason carries the findings: the model never sees stderr from
+# an exit-0 PostToolUse hook.
 #
 # Supported: *.sh (shellcheck), *.json (jq),
 #   *.ts|*.tsx (cognitive-complexity-ts preferred, lizard fallback),
@@ -20,9 +21,20 @@ input=$(cat)
 # jq required to parse hook input
 if ! command -v jq &>/dev/null; then exit 0; fi
 
+# block_with_reason <summary> <findings> <command that prints all findings>
+# Findings over MAX_FINDINGS_CHARS are cut at a line end, with a notice. They
+# go to jq on stdin because long output can exceed the argument size limit.
+MAX_FINDINGS_CHARS=4000
 block_with_reason() {
-  local reason="$1"
-  jq -nc --arg reason "$reason" '{decision:"block", reason:$reason}'
+  local json
+  json=$(printf '%s' "$2" | jq -Rsc --arg summary "$1" --arg all "$3" --argjson max "$MAX_FINDINGS_CHARS" '
+    (if length <= $max then .
+     else (.[:$max] | sub("\n[^\n]*$"; ""))
+       + "\n[Output cut: \(length) characters in total. Run `\($all)` to see all of it.]"
+     end) as $findings
+    | {decision:"block", reason:"\($summary)\n\($findings)"}')
+  printf '%s\n' "$json"
+  jq -r '.reason' <<< "$json" >&2
   exit 0
 }
 
@@ -97,18 +109,14 @@ case "$file_path" in
   *.sh)
     command -v shellcheck &>/dev/null || exit 0
     if ! output=$(shellcheck -f gcc "$file_path" 2>&1); then
-      echo "LINTER ERROR: shellcheck found issues in $file_path" >&2
-      echo "$output" >&2
-      echo "Please fix the shellcheck errors above and retry." >&2
-      block_with_reason "shellcheck found issues in $file_path. Fix the reported shell warnings before continuing."
+      block_with_reason "LINTER ERROR: shellcheck found issues in $file_path. Fix them before continuing:" \
+        "$output" "shellcheck -f gcc $file_path"
     fi
     ;;
   *.json)
     if ! output=$(jq empty "$file_path" 2>&1); then
-      echo "LINTER ERROR: JSON syntax error in $file_path" >&2
-      echo "$output" >&2
-      echo "Please fix the JSON syntax error above and retry." >&2
-      block_with_reason "JSON syntax error in $file_path. Fix the parse error before continuing."
+      block_with_reason "LINTER ERROR: JSON syntax error in $file_path. Fix it before continuing:" \
+        "$output" "jq empty $file_path"
     fi
     ;;
   *.ts|*.tsx)
@@ -152,15 +160,15 @@ case "$file_path" in
               advise "  ${file_path}:${fline} — ${fname}() cognitive complexity = ${fscore}"
             done <<< "$violations_block"
           else
-            echo "COMPLEXITY ERROR: functions exceed critical cognitive complexity in $file_path" >&2
+            findings=""
             if [[ "$base_count" -ge 0 ]]; then
-              echo "  This edit worsens the file vs HEAD (over-25 count ${base_count} -> ${cur_count}, max ${base_max} -> ${cur_max}, sum ${base_sum} -> ${cur_sum})." >&2
+              findings="This edit worsens the file vs HEAD (over-25 count ${base_count} -> ${cur_count}, max ${base_max} -> ${cur_max}, sum ${base_sum} -> ${cur_sum})."$'\n'
             fi
-            echo "  Functions with cognitive complexity > 25 must be decomposed:" >&2
             while IFS=$'\t' read -r fname fline fscore; do
-              echo "  ${file_path}:${fline} — ${fname}() cognitive complexity = ${fscore}" >&2
+              findings+="${file_path}:${fline} — ${fname}() cognitive complexity = ${fscore}"$'\n'
             done <<< "$violations_block"
-            block_with_reason "Critical cognitive complexity found in $file_path. Decompose functions scoring above 25 (or at minimum do not add to a file already over the limit) before continuing."
+            block_with_reason "COMPLEXITY ERROR: critical cognitive complexity in $file_path. Decompose functions scoring above 25 (or at minimum do not add to a file already over the limit) before continuing:" \
+              "$findings" "ccts-json $file_path"
           fi
         fi
         # Warn: cognitive complexity > 15
@@ -180,10 +188,8 @@ case "$file_path" in
       if command -v lizard &>/dev/null; then
         block_output=$(lizard -C 15 -L 100 -w "$file_path" 2>/dev/null || true)
         if [[ -n "$block_output" ]]; then
-          echo "COMPLEXITY ERROR: functions exceed critical thresholds in $file_path" >&2
-          echo "$block_output" >&2
-          echo "Functions with CC>15 must be decomposed. Functions >100 lines must be split." >&2
-          block_with_reason "Critical complexity thresholds exceeded in $file_path. Decompose CC>15 functions or split functions longer than 100 lines before continuing."
+          block_with_reason "COMPLEXITY ERROR: functions exceed critical thresholds in $file_path. Decompose CC>15 functions or split functions longer than 100 lines before continuing:" \
+            "$block_output" "lizard -C 15 -L 100 -w $file_path"
         fi
         warn_output=$(lizard -C 10 -L 50 -w "$file_path" 2>/dev/null || true)
         if [[ -n "$warn_output" ]]; then
@@ -204,10 +210,8 @@ case "$file_path" in
     # Pass 1: block on CC>15 or length>100
     block_output=$(lizard -C 15 -L 100 -w "$file_path" 2>/dev/null || true)
     if [[ -n "$block_output" ]]; then
-      echo "COMPLEXITY ERROR: functions exceed critical thresholds in $file_path" >&2
-      echo "$block_output" >&2
-      echo "Functions with CC>15 must be decomposed. Functions >100 lines must be split." >&2
-      block_with_reason "Critical complexity thresholds exceeded in $file_path. Decompose CC>15 functions or split functions longer than 100 lines before continuing."
+      block_with_reason "COMPLEXITY ERROR: functions exceed critical thresholds in $file_path. Decompose CC>15 functions or split functions longer than 100 lines before continuing:" \
+        "$block_output" "lizard -C 15 -L 100 -w $file_path"
     fi
     # Pass 2: warn on CC>10 or length>50
     warn_output=$(lizard -C 10 -L 50 -w "$file_path" 2>/dev/null || true)
