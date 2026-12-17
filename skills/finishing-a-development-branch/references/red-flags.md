@@ -7,6 +7,7 @@ Detailed guidance on what to avoid when finishing a development branch.
 **Never:**
 - Proceed with failing tests
 - Merge without verifying tests on result
+- Merge, push or open a PR with a simplifier commit that no fresh reviewer has passed
 - Offer to discard the work, or delete work without typed confirmation
 - `git worktree remove --force` a worktree that refused removal
 - Force-push without explicit request

@@ -32,7 +32,9 @@ Create a "Verify all tests pass" task. Run the project's full test suite.
 
 ### Step 1.5: Pre-Merge Simplification (Task-Tracked, Mandatory)
 
-Create a "Pre-merge simplification" task blocked by test verification. Get changed files: first run `git merge-base HEAD main` to get the base SHA, then `git diff --name-only <base-sha>..HEAD`. Dispatch `superpowers-bd:code-simplifier` on the full changeset. If changes made, re-run tests -- revert if they fail, commit if they pass. See `references/pre-merge-simplification.md`.
+Create a "Pre-merge simplification" task blocked by test verification. Get changed files: first run `git merge-base HEAD main` to get the base SHA, then `git diff --name-only <base-sha>..HEAD`. Dispatch `superpowers-bd:code-simplifier` on the full changeset. If it changed nothing, continue.
+
+**If it changed something, that code has had no review.** Commit it on its own, run the tests on that commit, and have one fresh-context reviewer check exactly that commit for behavior changes. Keep it only if the tests pass and the verdict is PASS; otherwise `git revert` it and continue without it. One attempt, no fix loop. Follow `references/pre-merge-simplification.md`.
 
 ### Step 1.7: Detect Environment
 
@@ -160,6 +162,7 @@ See `references/worktree-cleanup.md` for full provenance check and removal comma
 ## Common Mistakes
 
 - **Skip test verification** -> merge broken code. Always verify tests first.
+- **Keep a simplifier commit on green tests alone** -> the last code change on the branch ships unreviewed. Review that commit or revert it.
 - **Open-ended questions** -> present exactly 3 options (named branch) or 2 options (detached HEAD), not "what should I do?"
 - **Offering discard** -> the menu never lists it; finished, passing work is not a candidate for deletion unless the user asks.
 - **Re-detecting `WORKTREE_PATH` after `cd` to main root** -> cleanup sees the main repo and silently does nothing. Use the Step 1.7 value.
@@ -180,7 +183,7 @@ See `references/red-flags.md` for detailed Never/Always lists.
 
 - `references/epic-verification.md`: checking beads epic verification tasks
 - `references/test-verification.md`: task-tracked test verification protocol
-- `references/pre-merge-simplification.md`: code simplifier dispatch protocol
+- `references/pre-merge-simplification.md`: code simplifier dispatch, review of its commit, keep or revert
 - `references/completion-strategies.md`: auto/manual completion strategy details
 - `references/option-workflows.md`: execution details for each option and explicit discard
 - `references/worktree-cleanup.md`: worktree cleanup procedures

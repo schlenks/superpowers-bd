@@ -2,7 +2,7 @@
 
 Reference for the SDD orchestrator on invoking `superpowers-bd:code-simplifier` at post-wave and pre-merge points.
 
-The simplifier ships with this plugin (`agents/code-simplifier.md`), so no separate plugin is required. It edits only the listed files, runs the tests before and after, never commits, and ends with a `Simplification report`; the orchestrator commits or restores based on the test result.
+The simplifier ships with this plugin (`agents/code-simplifier.md`), so no separate plugin is required. It edits only the listed files, runs the tests before and after, never commits, and ends with a `Simplification report`; the orchestrator commits or discards. Post-wave edits need only green tests, because the epic verifier later reviews the whole epic diff. Pre-merge edits come after that review, so they need one of their own.
 
 ## Post-Wave Simplification
 
@@ -59,13 +59,9 @@ indirection. Preserve all behavior and keep tests green.
 ```
 
 **After dispatch:**
-1. Run full test suite
-2. If tests pass: `git commit -m "refactor: pre-merge simplification"`
-3. If tests fail: revert and proceed without simplification
+Commit the edits on their own, then keep the commit only if tests pass and a fresh reviewer passes exactly that commit; otherwise `git revert` it. Steps and reviewer prompt: `../finishing-a-development-branch/references/pre-merge-simplification.md`.
 
-## Handling Test Failures
-
-Both post-wave and pre-merge follow the same recovery:
+## Handling Post-Wave Test Failures
 
 1. **Revert the simplifier's changes with a scoped restore:** `git restore -- <files passed to the simplifier>`. Do not use `git checkout -- .` — auto mode blocks destructive bulk reverts (Claude Code 2.1.183+). A scoped restore of the known file list reads as intentional and avoids the block. Because simplification is best-effort and non-blocking, if the restore is still denied, note it and proceed.
 2. **Do not retry** — if the simplifier broke tests, the changes were too aggressive

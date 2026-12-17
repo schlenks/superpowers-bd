@@ -41,7 +41,7 @@ In priority order:
 3. Re-run the test command after editing.
 4. If `lizard` is installed, run `lizard -C 10 -w <files>` and `lizard -Eduplicate <files>` on the listed files and include the before/after in your report.
 
-Do not commit, push, or revert. The dispatcher commits when tests pass and restores the files when they fail.
+Do not commit, push, or revert. The dispatcher decides whether your edits stay; before a merge it also has them reviewed for behavior changes.
 
 ## Report
 
